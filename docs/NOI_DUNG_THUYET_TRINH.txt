@@ -1,0 +1,129 @@
+NỘI DUNG THUYẾT TRÌNH DỰ ÁN QUẢN LÝ QUÁN CÀ PHÊ
+
+Ghi chú sử dụng
+- Nội dung chức năng đối chiếu các bản mã nguồn Sprint 1–4, đặc biệt bản Sprint 4.
+- Lịch 25/09/2026–19/11/2026 và phân công dưới đây là kế hoạch đề xuất tái lập hồ sơ. Năm 2026 được chọn để thống nhất tài liệu hiện có.
+- Kết quả mỗi Sprint mô tả chức năng quan sát được trong mã nguồn. Nghiệm thu khách hàng và kết quả kiểm thử thực tế cần bằng chứng riêng.
+- Khảo sát và phần AI theo từng thành viên là đề xuất. AI_COLLABORATION.md có ghi nhận phiên AI ngày 09/11/2026 hỗ trợ rà cấu trúc, tài liệu, SQL và cấu hình, nhưng chưa có bằng chứng phân chia AI theo từng người trong cả bốn Sprint.
+
+SLIDE 1 – GIỚI THIỆU
+- Dự án “Cà Phê Việt” hỗ trợ vận hành quán cà phê từ quản lý thực đơn đến bán hàng, kho và báo cáo.
+- Mục tiêu gồm tập trung dữ liệu, kiểm soát quyền thao tác, giảm sai sót khi tính tiền và theo dõi hoạt động quán.
+- Phạm vi gồm tài khoản, phân quyền, thực đơn, đơn hàng, thanh toán, hóa đơn, nguyên liệu, công thức, nhập hàng, khuyến mãi, nhân viên và lịch làm.
+- Công nghệ gồm Python, Flask 3, SQL Server, pyodbc, HTML/CSS/JavaScript và Jinja2. Backend chia module, API dùng tiền tố /api/v1.
+- Nhóm thực hiện gồm Dương Văn Đức (@DuongDuc207), Phạm Văn Hiệp (@hoanghiep-2007), Nguyễn Minh Đức (@minhduc240405-ai), Nguyễn Thành Đạt (@nguyenthanhdat73-07), Nguyễn Đức Thành Đạt (@datnguyenvp2007-design).
+
+SLIDE 2 – CÂU CHUYỆN NGƯỜI DÙNG
+- Quản trị viên cần tạo tài khoản và phân quyền theo vị trí để quản lý người được phép thao tác.
+- Quản lý cần cập nhật thực đơn, xem doanh thu, quản lý khuyến mãi và xếp lịch để điều hành quán.
+- Nhân viên bán hàng cần chọn món, sửa đơn chưa thu tiền và xác nhận thanh toán theo quyền được cấp để phục vụ khách tại quầy.
+- Nhân viên phụ trách kho cần theo dõi tồn, công thức, nhà cung cấp và phiếu nhập để kiểm soát nguyên liệu.
+- Nhân viên cần xem lịch làm của chính mình để chủ động ca làm.
+- Khách hàng gọi món và thanh toán tại quầy, nhận hóa đơn và đồ uống. Hệ thống phục vụ nghiệp vụ này qua nhân viên.
+
+SLIDE 3 – KHẢO SÁT
+- Đề xuất phỏng vấn chủ quán, quản lý, nhân viên bán hàng và người phụ trách kho, kết hợp quan sát quy trình tại quầy.
+- Câu hỏi tập trung vào cách ghi đơn, tính tiền, xử lý hủy/hoàn, theo dõi nguyên liệu và xếp lịch.
+- Kết quả giả định để thảo luận gồm đơn ghi rời dễ nhầm, giá thay đổi khó đối soát, tồn kho khó theo dõi và lịch ca dễ trùng.
+- Nhu cầu đề xuất gồm chốt giá trong đơn, kiểm soát thanh toán, lưu lịch sử kho và cảnh báo trùng lịch.
+- Chưa có phiếu trả lời hoặc số liệu khảo sát thực tế. Các nhận định trên cần được xác nhận khi khảo sát khách hàng.
+
+SLIDE 4 – XÂY DỰNG TÍNH NĂNG CHÍNH
+- Tài khoản và thực đơn hỗ trợ đăng nhập, phân quyền, quản lý nhóm món và món. Tiêu chí nghiệm thu yêu cầu tài khoản thiếu quyền bị từ chối và giá bán hợp lệ.
+- Bán hàng hỗ trợ chọn món, tính tiền ở backend, thu tiền, hóa đơn và hủy/hoàn theo quyền. Tiêu chí yêu cầu chốt giá tại thời điểm thêm món và ngăn giao dịch thanh toán hiệu lực trùng.
+- Quy trình Sprint 4 yêu cầu xác nhận thanh toán thành công mới lập hóa đơn và đưa đơn vào hàng chờ pha chế. Đơn giảm về 0 đồng vẫn phải xác nhận thu ngân.
+- Kho hỗ trợ nguyên liệu, công thức, kiểm kê, xuất kho và phiếu nhập. Tiêu chí yêu cầu xác nhận nhận hàng mới cộng kho, mọi biến động có lịch sử và tồn kho không âm.
+- Khuyến mãi tính giảm ở backend theo điều kiện áp dụng và giới hạn mức giảm. Mỗi đơn dùng tối đa một chương trình.
+- Báo cáo và nhân sự hỗ trợ chín nhóm báo cáo, hồ sơ, ca và lịch làm. Tiêu chí yêu cầu lọc ngày đúng quyền và chặn lịch làm trùng giờ.
+
+SLIDE 5 – USE CASE
+- Actor chính gồm quản trị viên, quản lý và nhân viên. Quyền cụ thể được cấu hình theo vị trí công việc.
+- Quản trị viên quản lý tài khoản, vị trí và quyền. Quản lý vận hành thực đơn, kho, khuyến mãi, báo cáo và nhân sự theo quyền.
+- Nhân viên ghi đơn, thu tiền khi được cấp quyền, theo dõi đơn và xem lịch cá nhân.
+- Luồng bán hàng chính gồm đăng nhập → chọn món → áp mã hợp lệ nếu có → tạo đơn → xác nhận thanh toán → lập hóa đơn → chờ pha chế → đang pha chế → hoàn thành.
+- Luồng nhập hàng gồm chọn nhà cung cấp → lập phiếu nháp → xác nhận nhận hàng → cộng tồn và ghi lịch sử kho.
+- Luồng ngoại lệ gồm sai quyền, thanh toán thất bại, mã giảm không hợp lệ, thiếu tồn khi xuất kho và ca làm trùng. Hủy đơn đã thu tiền phải xử lý hoàn theo quyền.
+
+SLIDE 6 – PRODUCT BACKLOG
+- P0 gồm đăng nhập, phân quyền, tài khoản, nhóm món và món. Đây là nền tảng truy cập và dữ liệu bán hàng.
+- P0 gồm đơn hàng, chốt giá, thanh toán, hóa đơn, hủy và hoàn tiền. Đây là luồng vận hành trực tiếp tại quầy.
+- P1 gồm nguyên liệu, sổ kho, kiểm kê, xuất kho, công thức, nhà cung cấp và phiếu nhập. Đây là các chức năng kiểm soát đầu vào.
+- P1 gồm khuyến mãi, chín nhóm báo cáo, hồ sơ nhân viên, ca và lịch làm. Đây là các công cụ hỗ trợ quản lý.
+- P0/P1 gồm kiểm tra ràng buộc SQL, phân quyền API, xử lý lỗi giao diện và kiểm thử hồi quy theo từng Sprint.
+- P1 gồm hướng dẫn cài đặt, bảo tồn các phiên bản Sprint, bảng phân công và hồ sơ bàn giao trên GitHub.
+
+SLIDE 7 – ĐÁNH GIÁ MỨC ĐỘ CẦN THIẾT
+- Quan trọng, P0 gồm truy cập đúng quyền, đơn hàng, tính tiền, thanh toán và hóa đơn vì liên quan trực tiếp tới vận hành và số tiền thu.
+- Cần thiết, P1 gồm kho, nhập hàng, báo cáo và lịch làm vì giúp đối soát dữ liệu và điều phối nguồn lực.
+- Bổ sung trong phạm vi hiện có gồm tra cứu lịch sử công thức, bộ lọc và hiển thị cảnh báo sắp hết để thao tác thuận tiện hơn.
+- Thứ tự triển khai đi từ dữ liệu nền và quyền truy cập đến giao dịch bán hàng, tích hợp kho rồi công cụ quản lý và hoàn thiện bàn giao.
+- Tiêu chí ưu tiên gồm mức ảnh hưởng nghiệp vụ, quan hệ phụ thuộc dữ liệu và rủi ro sai tiền, sai tồn hoặc sai quyền.
+
+SLIDE 8 – SPRINT 1, PROJECT FOUNDATION
+- Thời gian đề xuất từ 25/09/2026 đến 08/10/2026, tổng cộng 14 ngày.
+- Mục tiêu và vấn đề chính gồm thống nhất yêu cầu, thiết kế dữ liệu nền và kiểm soát truy cập.
+- Dương Văn Đức, trưởng nhóm, phụ trách phạm vi, User Stories, tiêu chí nghiệm thu và báo cáo Sprint.
+- Nguyễn Thành Đạt, Database, phụ trách mô hình VaiTro, Quyen, VaiTroQuyen và TaiKhoan.
+- Phạm Văn Hiệp, Database, phụ trách DanhMuc, Mon, ràng buộc giá và dữ liệu vai trò/quyền ban đầu.
+- Nguyễn Minh Đức, Frontend, phụ trách đăng nhập, tài khoản, thực đơn, phân quyền và điều hướng theo quyền.
+- Nguyễn Đức Thành Đạt, Backend/API, phụ trách API xác thực, tài khoản, vai trò, nhóm món và món.
+- Kết quả trong mã gồm hai module auth/menu, 21 API nghiệp vụ và các trang quản trị nền.
+- Sản phẩm dự kiến bàn giao gồm bản chạy nền, mô hình dữ liệu, hướng dẫn cấu hình và kịch bản kiểm tra quyền.
+- Tồn đọng để chuyển Sprint gồm đơn hàng, thanh toán, kho và báo cáo.
+- AI đề xuất hỗ trợ Dương Văn Đức phân rã yêu cầu, Nguyễn Thành Đạt kiểm tra quan hệ/quyền, Phạm Văn Hiệp rà SQL/ràng buộc, Nguyễn Minh Đức sửa giao diện, Nguyễn Đức Thành Đạt rà xác thực và xử lý lỗi. Mỗi người kiểm tra đầu ra trước khi sử dụng.
+
+SLIDE 9 – SPRINT 2, CORE DEVELOPMENT
+- Thời gian đề xuất từ 09/10/2026 đến 22/10/2026, tổng cộng 14 ngày.
+- Mục tiêu và vấn đề chính gồm giao dịch bán hàng nhất quán, chốt giá và chống thanh toán trùng.
+- Dương Văn Đức điều phối luồng bán hàng, chốt quy tắc hủy/hoàn và tổng hợp kiểm tra Sprint.
+- Nguyễn Thành Đạt thiết kế bảng đơn hàng, chi tiết đơn và các quan hệ với thực đơn/tài khoản.
+- Phạm Văn Hiệp thiết kế thanh toán, hóa đơn, hoàn tiền và ràng buộc giao dịch hiệu lực duy nhất.
+- Nguyễn Minh Đức xây dựng màn hình gọi món, danh sách đơn, hộp thoại thanh toán và in hóa đơn.
+- Nguyễn Đức Thành Đạt xây dựng API đơn hàng/thanh toán, tính tiền ở backend và xử lý hủy/hoàn theo quyền.
+- Kết quả trong mã gồm thêm 17 API orders/payments, nâng tổng số lên 38, với lưu giá từng dòng đơn và hóa đơn khi thu tiền thành công.
+- Sản phẩm dự kiến bàn giao gồm luồng bán hàng và bộ kịch bản tạo đơn, thanh toán, hủy, hoàn, xem hóa đơn.
+- Tồn đọng gồm nghiệp vụ nguyên liệu, công thức và nhập hàng, cùng yêu cầu tiếp tục hoàn thiện thứ tự thu tiền/phục vụ ở bản cuối.
+- AI đề xuất hỗ trợ Dương Văn Đức xây dựng tình huống nghiệm thu, Nguyễn Thành Đạt kiểm tra quan hệ đơn/chi tiết, Phạm Văn Hiệp rà truy vấn giao dịch trùng, Nguyễn Minh Đức sửa luồng biểu mẫu, Nguyễn Đức Thành Đạt phân tích lỗi tính tiền và rollback.
+
+SLIDE 10 – SPRINT 3, INTEGRATION & ENHANCEMENT
+- Thời gian đề xuất từ 23/10/2026 đến 05/11/2026, tổng cộng 14 ngày.
+- Mục tiêu và vấn đề chính gồm quản lý nguồn nguyên liệu, lưu vết biến động và chặn tồn âm.
+- Dương Văn Đức thống nhất quy tắc nhận/hủy phiếu nhập, điều phối tích hợp và tổng hợp báo cáo.
+- Nguyễn Thành Đạt phụ trách nguyên liệu, công thức, lịch sử công thức và lịch sử kho.
+- Phạm Văn Hiệp phụ trách nhà cung cấp, phiếu nhập, chi tiết phiếu và kiểm tra ràng buộc nhập hàng.
+- Nguyễn Minh Đức xây dựng các trang kho, công thức, nhà cung cấp và phiếu nhập với thông báo nghiệp vụ.
+- Nguyễn Đức Thành Đạt xây dựng API kho/nhập hàng, sổ kho dùng chung và giao dịch nhận/hủy phiếu.
+- Kết quả trong mã gồm thêm 25 API inventory/suppliers, nâng tổng số lên 63, cùng bảy bảng nghiệp vụ mới.
+- Sản phẩm dự kiến bàn giao gồm module kho và nhập hàng, script mở rộng dữ liệu và kịch bản kiểm kê/nhận hàng/hủy phiếu.
+- Tồn đọng gồm khuyến mãi, báo cáo, nhân sự. Ghi nhận tiêu hao theo đơn/công thức đã có qua thao tác riêng ở kho, cần tiếp tục đánh giá tự động hóa khi bán hàng.
+- AI đề xuất hỗ trợ Dương Văn Đức rà tình huống liên module, Nguyễn Thành Đạt kiểm tra định lượng/công thức, Phạm Văn Hiệp rà SQL nhận/hủy phiếu, Nguyễn Minh Đức sửa bảng và bộ lọc, Nguyễn Đức Thành Đạt rà khóa dữ liệu, chống tồn âm và tính nhất quán.
+
+SLIDE 11 – SPRINT 4, FINAL DELIVERY
+- Thời gian đề xuất từ 06/11/2026 đến 19/11/2026, tổng cộng 14 ngày.
+- Mục tiêu và vấn đề chính gồm bổ sung công cụ quản lý, hoàn thiện thu tiền trước pha chế và chuẩn bị bàn giao.
+- Dương Văn Đức tổng hợp báo cáo, kiểm tra hồ sơ phân công, chuẩn hóa GitHub và chuẩn bị thuyết trình.
+- Nguyễn Thành Đạt phụ trách bảng khuyến mãi, lượt sử dụng và kiểm tra truy vấn phục vụ báo cáo.
+- Phạm Văn Hiệp phụ trách nhân viên, ca, lịch làm và script bổ sung ràng buộc/quyền cần thiết.
+- Nguyễn Minh Đức hoàn thiện giao diện khuyến mãi, báo cáo, nhân viên, lịch làm và luồng thanh toán tại quầy.
+- Nguyễn Đức Thành Đạt tích hợp API khuyến mãi/báo cáo/nhân sự, chặn trùng lịch và điều kiện thanh toán trước pha chế.
+- Kết quả trong mã gồm thêm 27 API, tổng cộng 90 API nghiệp vụ, chín nhóm báo cáo và năm bảng khuyến mãi/nhân sự mới.
+- Sản phẩm dự kiến bàn giao gồm Sprint 4 Final, hướng dẫn cài đặt, kế hoạch bốn Sprint, hồ sơ Issues/Milestones và nội dung 12 slide.
+- Tồn đọng gồm xác nhận nghiệm thu với khách hàng, vận hành trên môi trường triển khai và kết nối thanh toán bên ngoài. Việc đóng hồ sơ GitHub cần được phân biệt với bằng chứng nghiệm thu thực tế.
+- AI đề xuất hỗ trợ Dương Văn Đức tổng hợp báo cáo và slide, Nguyễn Thành Đạt rà SQL khuyến mãi/báo cáo, Phạm Văn Hiệp kiểm tra ca qua đêm và migration, Nguyễn Minh Đức sửa giao diện/thuật ngữ, Nguyễn Đức Thành Đạt phân tích lỗi tích hợp và kiểm thử hồi quy.
+
+SLIDE 12 – TỔNG KẾT
+- Bản mã nguồn cuối bao phủ tài khoản/phân quyền, thực đơn, bán hàng/thanh toán/hóa đơn, kho/công thức/nhập hàng, khuyến mãi, báo cáo và nhân sự/lịch làm.
+- Giá trị dự kiến gồm tập trung dữ liệu vận hành, lưu dấu vết giao dịch và hỗ trợ quản lý theo quyền.
+- Điểm hoàn thiện của Sprint 4 gồm xác nhận thu tiền trước pha chế, tính giảm giá ở backend và kiểm tra trùng lịch nhân viên.
+- Hạn chế quan sát được gồm thanh toán chuyển khoản/thẻ được ghi nhận và xác nhận nội bộ, tiêu hao theo đơn/công thức cần thao tác riêng ở kho và chạy hệ thống cần SQL Server cùng cấu hình phù hợp.
+- Hướng phát triển đề xuất gồm tích hợp cổng thanh toán, đánh giá tự động xuất kho theo công thức và kiểm chứng triển khai bằng khảo sát/nghiệm thu khách hàng.
+- Hồ sơ quản lý được tái lập từ chức năng hiện có. Các mốc kế hoạch, khảo sát giả định và AI đề xuất cần được trình bày đúng trạng thái khi bảo vệ.
+
+Căn cứ đối chiếu mã nguồn
+- api/index.py trong các phiên bản Sprint 1–4 xác định module thực sự được đăng ký.
+- api/auth, api/menu, api/orders, api/payments và api/inventory cung cấp quy tắc tài khoản, bán hàng và kho.
+- api/suppliers, api/promotions, api/reports, api/employees cung cấp nhập hàng, khuyến mãi, báo cáo và lịch làm.
+- database/schema*.sql và database/update_*.sql mô tả cấu trúc và các bước cập nhật dữ liệu.
+- frontend/templates, api/pages.py và các bộ tests/test_sprint*.py mô tả giao diện và kịch bản kiểm tra có sẵn.
+
+- AI_COLLABORATION.md ghi nhận hoạt động AI ngày 09/11/2026. Báo cáo DOCX có sẵn cung cấp bối cảnh nhóm và năm 2026, các chức năng được đối chiếu lại với mã nguồn.

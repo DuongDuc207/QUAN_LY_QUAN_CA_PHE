@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}Thực đơn - Cà Phê Việt{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/thuc_don.css', v=1) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/thuc_don.css', v=2) }}">
 {% endblock %}
 {% block content %}
 {% set co_quan_ly = 'menu.manage' in (user.quyens or []) %}
@@ -155,11 +155,12 @@
 
 {% block scripts %}
 {% set co_quan_ly = 'menu.manage' in (user.quyens or []) %}
-<script src="{{ url_for('static', filename='js/thuc_don.js', v=1) }}"></script>
+<script src="{{ url_for('static', filename='js/thuc_don.js', v=2) }}"></script>
 <script>
   const CO_QUAN_LY = {{ 'true' if co_quan_ly else 'false' }};
 
   const gridMon = document.getElementById("menu-grid");
+  ThucDon.canDeuLuoi(gridMon);
   const tbodyNhom = document.querySelector("#group-table tbody");
   const pageError = document.getElementById("page-error");
   const groupError = document.getElementById("group-error");
@@ -189,7 +190,8 @@
   }
 
   function renderMon(rows) {
-    document.getElementById("menu-count").textContent = `${rows.length.toLocaleString("vi-VN")} món`;
+    const dangBan = document.getElementById("filter-status").value === "dang-ban";
+    document.getElementById("menu-count").textContent = `${rows.length.toLocaleString("vi-VN")} món${dangBan ? " đang bán" : ""}`;
     if (!rows.length) {
       showEmptyMon("Không tìm thấy món nào phù hợp.");
       return;
@@ -230,6 +232,7 @@
       return;
     }
     monList = r.data;
+    capNhatBoLocNhom();
     locMon();
   }
 
@@ -362,11 +365,18 @@
   function capNhatLuaChonNhom() {
     const opts = nhomList.map((d) => `<option value="${d.DanhMucID}">${escapeHtml(d.TenDanhMuc)}</option>`).join("");
     document.getElementById("select-group").innerHTML = opts;
+    capNhatBoLocNhom();
+    locMon();
+  }
+
+  function capNhatBoLocNhom() {
     const filter = document.getElementById("filter-group");
     const cur = filter.value;
-    filter.innerHTML = `<option value="">Tất cả nhóm</option>` + opts;
-    filter.value = cur;
-    locMon();
+    const status = document.getElementById("filter-status").value;
+    const groups = ThucDon.nhomMon(ThucDon.loc(monList, "", "", status));
+    filter.innerHTML = `<option value="">Tất cả nhóm</option>` + groups.map(d =>
+      `<option value="${d.id}">${escapeHtml(d.ten)}</option>`).join("");
+    filter.value = groups.some(d => d.id === cur) ? cur : "";
   }
 
   function moFormNhom(nhom) {
@@ -456,7 +466,7 @@
 
   document.getElementById("search-input").addEventListener("input", locMon);
   document.getElementById("filter-group").addEventListener("change", locMon);
-  document.getElementById("filter-status").addEventListener("change", locMon);
+  document.getElementById("filter-status").addEventListener("change", () => { capNhatBoLocNhom(); locMon(); });
   ThucDon.theoDoiThayDoi(() => { loadNhom(); loadMon(); });
 
   loadNhom();

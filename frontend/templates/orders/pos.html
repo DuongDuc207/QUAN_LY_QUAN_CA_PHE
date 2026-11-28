@@ -2,7 +2,7 @@
 {% block title %}Bán hàng - Cà Phê Việt{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/sprint4.css', v=1) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/thuc_don.css', v=1) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/thuc_don.css', v=2) }}">
 {% endblock %}
 {% block content %}
 {% set co_thu_tien = 'payment.manage' in (user.quyens or []) %}
@@ -71,9 +71,10 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/orders.js', v=6) }}"></script>
-<script src="{{ url_for('static', filename='js/thuc_don.js', v=1) }}"></script>
+<script src="{{ url_for('static', filename='js/thuc_don.js', v=2) }}"></script>
 <script>
   const grid = document.getElementById("menu-grid");
+  ThucDon.canDeuLuoi(grid);
   const filterGroup = document.getElementById("filter-group");
   const cartList = document.getElementById("cart-list");
   const cartError = document.getElementById("cart-error");
@@ -90,10 +91,9 @@
 
   /* ===== Thuc don ===== */
   function veNhom() {
-    const nhom = new Map();
-    dsMon.forEach((m) => nhom.set(String(m.DanhMucID), m.TenDanhMuc));
-    if (!nhom.has(nhomChon)) nhomChon = "";
-    filterGroup.innerHTML = [["", "Tất cả nhóm"], ...nhom].map(([id, ten]) =>
+    const nhom = ThucDon.nhomMon(dsMon);
+    if (!nhom.some(d => d.id === nhomChon)) nhomChon = "";
+    filterGroup.innerHTML = [["", "Tất cả nhóm"], ...nhom.map(d => [d.id, d.ten])].map(([id, ten]) =>
       `<option value="${id}">${escapeHtml(ten)}</option>`).join("");
     filterGroup.value = nhomChon;
   }
