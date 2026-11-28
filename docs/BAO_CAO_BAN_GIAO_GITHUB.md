@@ -29,13 +29,13 @@ Các Issue và Milestone được đóng để hoàn thiện hồ sơ. Checklist
 
 ## Kiểm tra bàn giao
 
-Bộ kiểm thử Python chạy trên Windows với Python 3.14.7, SQL Server Express và ODBC Driver 17. Mỗi Sprint dùng một database mới dành riêng cho kiểm thử. Các database thử được dọn sau khi chạy.
+Bộ kiểm thử Python chạy trên Windows với Python 3.14.7, SQL Server Express và ODBC Driver 17. Mỗi Sprint dùng một database mới dành riêng cho kiểm thử. Các database thử đã được dọn sau khi chạy.
 
 | Phạm vi | Kết quả |
 | --- | --- |
 | Sprint 1 | 20/20 kiểm thử pytest đạt sau khi chuyển ba tệp cơ sở dữ liệu về đúng vị trí. |
 | Sprint 2 | 51/51 kiểm thử pytest đạt. |
-| Sprint 3 | Đã khởi tạo schema và seed trên cơ sở dữ liệu riêng. Bộ pytest đầy đủ đang chạy. |
+| Sprint 3 | 349/349 kiểm thử pytest đạt, gồm dữ liệu mẫu, giao dịch đồng thời và giao diện. |
 | Sprint 4 Final | 396/396 kiểm thử pytest đạt. Kiểm tra riêng xác nhận đăng ký 90 API và trang đăng nhập trả HTTP 200. |
 | Nâng cấp database Sprint 3 lên Sprint 4 | Cơ sở dữ liệu thử nhận các bảng và sáu quyền Sprint 4. Chạy lại script quyền hai lần vẫn thành công và giữ quyền tùy chỉnh có sẵn. |
 | JavaScript Sprint 4 | 13/13 kiểm thử có sẵn về đăng nhập, lỗi API, thanh toán và đồng bộ thực đơn đạt. Đường dẫn của bộ kiểm thử lưu trữ được điều chỉnh tại bản chạy tạm để trỏ đến cấu trúc mới. |
