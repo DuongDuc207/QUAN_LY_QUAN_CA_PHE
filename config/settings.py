@@ -3,10 +3,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Ca app, terminal va test deu doc cung file, khong phu thuoc thu muc dang chay.
+# Always read this sprint's configuration, including from CLI tools and tests.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-DB_SERVER = os.getenv("DB_SERVER", r"localhost\SQLEXPRESS")
+DB_SERVER = os.getenv("DB_SERVER", r"localhost\SQL2022EXP")
 DB_NAME = os.getenv("DB_NAME", "QuanLyCaPhe")
 DB_DRIVER = os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")
 DB_USER = os.getenv("DB_USER", "")

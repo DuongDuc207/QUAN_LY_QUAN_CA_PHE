@@ -54,4 +54,3 @@ def ensure_runtime(allow_reexec=False):
             "  .venv\\Scripts\\python.exe -m pip install -r requirements.txt\n"
             "  .venv\\Scripts\\python.exe app.py"
         )
-

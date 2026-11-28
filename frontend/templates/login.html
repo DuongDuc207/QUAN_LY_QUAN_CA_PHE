@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Đăng nhập - Cà Phê Việt</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=4) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=3) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/forms.css') }}">
 </head>
 <body class="login-body">
@@ -16,42 +16,33 @@
     <div id="login-error" class="alert error hidden"></div>
     <form id="login-form">
       <label>Email
-        <input type="email" name="email" placeholder="ban@caphe.vn" autocomplete="username" required autofocus>
+        <input type="email" name="email" placeholder="ban@caphe.vn" required autofocus>
       </label>
       <label>Mật khẩu
-        <input type="password" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+        <input type="password" name="password" placeholder="Nhập mật khẩu" required>
       </label>
       <button type="submit">Đăng nhập</button>
     </form>
   </div>
-  <script src="{{ url_for('static', filename='js/main.js', v=4) }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js', v=3) }}"></script>
   <script>
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const form = new FormData(e.target);
       const err = document.getElementById("login-error");
-      const button = e.target.querySelector('button[type="submit"]');
       err.classList.add("hidden");
-      button.disabled = true;
-      try {
-        const res = await fetch("/api/v1/auth/login", {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({email: form.get("email").trim(), password: form.get("password")}),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          err.textContent = thongBaoDangNhap(res.status, data.message);
-          err.classList.remove("hidden");
-          return;
-        }
-        window.location.href = "/dashboard";
-      } catch (error) {
-        err.textContent = LOI_KET_NOI;
+      const res = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({email: form.get("email"), password: form.get("password")}),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        err.textContent = thongBaoDangNhap(res.status, data.message);
         err.classList.remove("hidden");
-      } finally {
-        button.disabled = false;
+        return;
       }
+      window.location.href = "/dashboard";
     });
   </script>
 </body>
