@@ -1,12 +1,16 @@
 {% extends "layout.html" %}
 {% block title %}Bán hàng - Cà Phê Việt{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sprint4.css', v=1) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/thuc_don.css', v=1) }}">
+{% endblock %}
 {% block content %}
 {% set co_thu_tien = 'payment.manage' in (user.quyens or []) %}
 
 <div class="page-head pos-head">
   <div>
     <h2>Bán hàng</h2>
-    <p class="muted">Bấm vào món khách gọi, kiểm tra lại đơn bên phải rồi tạo đơn.</p>
+    <p class="muted">Khách gọi món và thanh toán tại quầy trước khi quán pha chế, phục vụ đồ uống.</p>
   </div>
   {% if 'order.view' in (user.quyens or []) %}
     <a class="btn btn-outline" href="/orders">Xem đơn hàng</a>
@@ -17,14 +21,17 @@
 
 <div class="pos">
   <section aria-label="Thực đơn">
-    <div class="toolbar">
+    <div class="toolbar catalog-toolbar">
       <div class="search-box">
         <span class="search-icon">🔍</span>
         <input id="search-input" type="search" placeholder="Tìm món (gõ không dấu cũng được)" aria-label="Tìm món">
       </div>
+      <select id="filter-group" class="filter-select" aria-label="Lọc theo nhóm">
+        <option value="">Tất cả nhóm</option>
+      </select>
     </div>
-    <div class="chip-filter" id="group-chips" role="group" aria-label="Lọc theo nhóm món"></div>
-    <div class="menu-grid" id="menu-grid"><p class="muted">Đang tải thực đơn...</p></div>
+    <p id="menu-count" class="muted catalog-count" aria-live="polite"></p>
+    <div class="menu-grid catalog-grid" id="menu-grid"><p class="muted">Đang tải thực đơn...</p></div>
   </section>
 
   <aside class="pos-cart" aria-label="Đơn đang chọn">
@@ -36,16 +43,25 @@
     <label class="cart-note">Ghi chú cho đơn
       <textarea id="order-note" rows="2" maxlength="500" placeholder="Ví dụ: Bàn 5, mang đi..."></textarea>
     </label>
+    <div class="km-nhap">
+      <input id="km-ma" type="text" maxlength="50" placeholder="Mã khuyến mãi" aria-label="Mã khuyến mãi" autocomplete="off">
+      <button type="button" class="btn-outline" id="km-ap">Áp dụng</button>
+    </div>
+    <div class="km-ket-qua hidden" id="km-ket-qua" aria-live="polite"></div>
     <div class="cart-total">
       <span>Tạm tính <span class="muted small" id="cart-count"></span></span>
       <strong id="cart-total" aria-live="polite">0 ₫</strong>
     </div>
+    <div class="cart-total hidden" id="km-can-thu">
+      <span>Cần thu sau giảm</span>
+      <strong id="km-can-thu-so">0 ₫</strong>
+    </div>
     <div id="cart-error" class="alert error hidden" role="alert" style="margin:10px 0 0"></div>
     {% if co_thu_tien %}
-      <button type="button" class="btn-block" id="btn-create-pay" disabled>Tạo đơn &amp; thu tiền</button>
-      <button type="button" class="btn-outline btn-block" id="btn-create" style="margin-top:8px" disabled>Chỉ tạo đơn, thu sau</button>
+      <button type="button" class="btn-block" id="btn-create-pay" disabled>Tạo đơn &amp; thanh toán tại quầy</button>
     {% else %}
-      <button type="button" class="btn-block" id="btn-create" disabled>Tạo đơn</button>
+      <p class="muted small">Ghi nhận gọi món để thu ngân thanh toán trước khi pha chế.</p>
+      <button type="button" class="btn-block" id="btn-create" disabled>Ghi nhận gọi món</button>
     {% endif %}
   </aside>
 </div>
@@ -54,10 +70,11 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/orders.js', v=4) }}"></script>
+<script src="{{ url_for('static', filename='js/orders.js', v=6) }}"></script>
+<script src="{{ url_for('static', filename='js/thuc_don.js', v=1) }}"></script>
 <script>
   const grid = document.getElementById("menu-grid");
-  const chips = document.getElementById("group-chips");
+  const filterGroup = document.getElementById("filter-group");
   const cartList = document.getElementById("cart-list");
   const cartError = document.getElementById("cart-error");
   const searchInput = document.getElementById("search-input");
@@ -69,18 +86,21 @@
   let nhomChon = "";
   let gio = [];   // {key, mon_id, ten, gia, so_luong, ghi_chu, moGhiChu}
   let dem = 0;
+  let lanTaiMenu = 0;
 
   /* ===== Thuc don ===== */
   function veNhom() {
     const nhom = new Map();
     dsMon.forEach((m) => nhom.set(String(m.DanhMucID), m.TenDanhMuc));
-    if (nhom.size < 2) { chips.innerHTML = ""; return; }
-    chips.innerHTML = [["", "Tất cả"], ...nhom].map(([id, ten]) =>
-      `<button type="button" class="chip" data-nhom="${id}" aria-pressed="${id === nhomChon}">${escapeHtml(ten)}</button>`).join("");
+    if (!nhom.has(nhomChon)) nhomChon = "";
+    filterGroup.innerHTML = [["", "Tất cả nhóm"], ...nhom].map(([id, ten]) =>
+      `<option value="${id}">${escapeHtml(ten)}</option>`).join("");
+    filterGroup.value = nhomChon;
   }
 
   function veMenu() {
     if (!dsMon.length) {
+      document.getElementById("menu-count").textContent = "0 món đang bán";
       grid.innerHTML = `<div class="card" style="grid-column:1/-1">
         <span class="card-icon">📋</span>
         <h3>Chưa có món nào đang bán</h3>
@@ -89,9 +109,8 @@
       </div>`;
       return;
     }
-    const q = boDau(searchInput.value.trim());
-    const rows = dsMon.filter((m) =>
-      (!nhomChon || String(m.DanhMucID) === nhomChon) && (!q || boDau(m.TenMon).includes(q)));
+    const rows = ThucDon.loc(dsMon, searchInput.value, nhomChon, "dang-ban");
+    document.getElementById("menu-count").textContent = `${rows.length.toLocaleString("vi-VN")} món đang bán`;
     if (!rows.length) {
       grid.innerHTML = `<p class="muted" style="grid-column:1/-1">Không tìm thấy món phù hợp.</p>`;
       return;
@@ -99,32 +118,41 @@
     const daChon = {};
     gio.forEach((g) => { daChon[g.mon_id] = (daChon[g.mon_id] || 0) + g.so_luong; });
     grid.innerHTML = rows.map((m) => `
-      <button type="button" class="menu-tile" data-mon="${m.MonID}"
+      <button type="button" class="menu-tile catalog-tile" data-mon="${m.MonID}"
               aria-label="Thêm ${escapeHtml(m.TenMon)}, giá ${dinhDangGia(m.GiaBan)}${daChon[m.MonID] ? ", đã chọn " + daChon[m.MonID] : ""}">
         ${daChon[m.MonID] ? `<span class="tile-count" aria-hidden="true">${daChon[m.MonID]}</span>` : ""}
-        <span><span class="tile-name">${escapeHtml(m.TenMon)}</span><br>
-          <span class="tile-group">${escapeHtml(m.TenDanhMuc || "")}</span></span>
-        <span class="tile-price">${dinhDangGia(m.GiaBan)}</span>
+        ${ThucDon.noiDungThe(m)}
       </button>`).join("");
   }
 
   async function loadMenu() {
-    const r = await apiGoi("GET", "/api/v1/menu?dang_ban=1&per_page=100");
+    const lan = ++lanTaiMenu;
+    const r = await ThucDon.taiTatCa(true);
+    if (lan !== lanTaiMenu) return;
     if (!r.ok) {
       if (kiemTraHetPhien(r.status)) return;
       const err = document.getElementById("page-error");
       err.textContent = thongBaoLoi(r.status, "thực đơn");
       err.classList.remove("hidden");
       grid.innerHTML = "";
+      document.getElementById("menu-count").textContent = "";
       return;
     }
-    dsMon = (r.data.items || []).slice().sort((a, b) =>
-      String(a.TenDanhMuc).localeCompare(String(b.TenDanhMuc), "vi") || String(a.TenMon).localeCompare(String(b.TenMon), "vi"));
+    document.getElementById("page-error").classList.add("hidden");
+    dsMon = r.data;
     // Mon trong gio da ngung ban thi bo ra, tranh tao don loi.
     const conBan = new Set(dsMon.map((m) => m.MonID));
     const truoc = gio.length;
     gio = gio.filter((g) => conBan.has(g.mon_id));
     if (gio.length < truoc) hienToast("Có món vừa ngừng bán nên đã được bỏ khỏi đơn.");
+    let doiGia = false;
+    gio.forEach(g => {
+      const m = dsMon.find(m => m.MonID === g.mon_id);
+      if (g.gia !== Number(m.GiaBan)) doiGia = true;
+      g.ten = m.TenMon;
+      g.gia = Number(m.GiaBan);
+    });
+    if (doiGia) hienToast("Giá món vừa được cập nhật. Vui lòng kiểm tra lại tổng tiền.");
     veNhom();
     veMenu();
     veGio();
@@ -173,7 +201,52 @@
     document.getElementById("cart-total").textContent = dinhDangGia(tong);
     document.getElementById("cart-count").textContent = soMon ? `(${soMon} món)` : "";
     [btnCreate, btnCreatePay].forEach((b) => { if (b) b.disabled = !gio.length; });
+    // Gio doi thi so tien giam co the doi -> kiem lai ma (backend tinh).
+    if (maApDung) { clearTimeout(timerMa); timerMa = setTimeout(kiemTraMa, 250); }
   }
+
+  /* ===== Ma khuyen mai ===== */
+  const kmInput = document.getElementById("km-ma");
+  const kmKetQua = document.getElementById("km-ket-qua");
+  let maApDung = "";
+  let timerMa;
+
+  function boMa(thongBao) {
+    maApDung = "";
+    document.getElementById("km-can-thu").classList.add("hidden");
+    document.getElementById("km-ap").textContent = "Áp dụng";
+    kmKetQua.classList.toggle("hidden", !thongBao);
+    kmKetQua.classList.toggle("error-text", !!thongBao);
+    kmKetQua.textContent = thongBao || "";
+  }
+
+  async function kiemTraMa() {
+    const ma = (maApDung || kmInput.value).trim();
+    if (!ma) return boMa();
+    if (!gio.length) return boMa("Vui lòng chọn món trước khi nhập mã.");
+    const r = await apiGoi("POST", "/api/v1/promotions/validate", {
+      ma_khuyen_mai: ma,
+      items: gio.map((g) => ({mon_id: g.mon_id, so_luong: g.so_luong})),
+    });
+    if (!r.ok) {
+      if (kiemTraHetPhien(r.status)) return;
+      return boMa(r.loi);
+    }
+    maApDung = ma;
+    kmInput.value = r.data.KhuyenMai.MaKhuyenMai;
+    document.getElementById("km-ap").textContent = "Bỏ mã";
+    kmKetQua.classList.remove("hidden", "error-text");
+    kmKetQua.textContent = `${r.data.KhuyenMai.TenKhuyenMai}: giảm ${dinhDangGia(r.data.SoTienGiam)}`;
+    document.getElementById("km-can-thu").classList.remove("hidden");
+    document.getElementById("km-can-thu-so").textContent = dinhDangGia(r.data.ThanhTien);
+  }
+
+  document.getElementById("km-ap").addEventListener("click", () => {
+    if (maApDung) { kmInput.value = ""; boMa(); return; }
+    kiemTraMa();
+  });
+  kmInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); kiemTraMa(); } });
+  kmInput.addEventListener("input", () => { if (maApDung) boMa(); });
 
   cartList.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -203,9 +276,9 @@
     if (g) g.ghi_chu = e.target.value;
   });
 
-  document.getElementById("btn-clear").addEventListener("click", () => {
+  document.getElementById("btn-clear").addEventListener("click", async () => {
     if (!gio.length) return;
-    if (!xacNhan("Xoá hết các món đang chọn?")) return;
+    if (!(await xacNhan("Xoá hết các món đang chọn?", {nhanDongY: "Xoá hết", nguyHiem: true}))) return;
     gio = [];
     noteInput.value = "";
     cartError.classList.add("hidden");
@@ -220,6 +293,7 @@
     const r = await apiGoi("POST", "/api/v1/orders", {
       items: gio.map((g) => ({mon_id: g.mon_id, so_luong: g.so_luong, ghi_chu: g.ghi_chu.trim()})),
       ghi_chu: noteInput.value.trim(),
+      ma_khuyen_mai: maApDung,
     });
     if (!r.ok) {
       veGio();
@@ -231,9 +305,11 @@
     }
     gio = [];
     noteInput.value = "";
+    kmInput.value = "";
+    boMa();
     veGio();
     veMenu();
-    hienToast(`Đã tạo đơn ${r.data.MaDonHang}.`);
+    hienToast(`Đã ghi nhận đơn ${r.data.MaDonHang}, chờ thanh toán tại quầy.`);
     if (thuTien) DonHang.moVaThuTien(r.data.DonHangID);
   }
 
@@ -242,16 +318,14 @@
     const b = e.target.closest("button[data-mon]");
     if (b) themMon(b.dataset.mon);
   });
-  chips.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-nhom]");
-    if (!b) return;
-    nhomChon = b.dataset.nhom;
-    veNhom();
+  filterGroup.addEventListener("change", () => {
+    nhomChon = filterGroup.value;
     veMenu();
   });
   searchInput.addEventListener("input", veMenu);
   if (btnCreate) btnCreate.addEventListener("click", () => taoDon(false));
   if (btnCreatePay) btnCreatePay.addEventListener("click", () => taoDon(true));
+  ThucDon.theoDoiThayDoi(loadMenu);
 
   veGio();
   loadMenu();

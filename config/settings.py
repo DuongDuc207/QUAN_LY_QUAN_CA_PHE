@@ -3,7 +3,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Ca app, terminal va test deu doc cung file, khong phu thuoc thu muc dang chay.
+# Always read this sprint's configuration, including from CLI tools and tests.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 DB_SERVER = os.getenv("DB_SERVER", r"localhost\SQLEXPRESS")

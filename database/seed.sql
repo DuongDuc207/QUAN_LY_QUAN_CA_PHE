@@ -2,7 +2,7 @@
 -- Du lieu nen bat buoc: vai tro, quyen, gan quyen cho vai tro.
 -- Chay lai sau moi lan them quyen moi (vd Sprint 2). Luu y: gan quyen ve mac dinh.
 -- KHONG co tai khoan / nhom mon / mon mau.
--- Tao tai khoan dau tien:  .venv\Scripts\python.exe tao_tai_khoan.py
+-- Tao tai khoan dau tien:  py -3.12 tao_tai_khoan.py
 -- Nhom mon va mon them tren giao dien (trang Thuc don).
 -- =====================================================
 
@@ -48,7 +48,14 @@ USING (VALUES
     (14, N'inventory.manage', N'Them/sua nguyen lieu, xuat kho, kiem ke, sua cong thuc'),
     (15, N'supplier.view', N'Xem nha cung cap va phieu nhap hang'),
     (16, N'supplier.manage', N'Them/sua nha cung cap, lap/sua/huy phieu nhap'),
-    (17, N'purchase.confirm', N'Xac nhan da nhan hang (cap nhat ton kho)')
+    (17, N'purchase.confirm', N'Xac nhan da nhan hang (cap nhat ton kho)'),
+    -- Sprint 4
+    (18, N'promotion.view', N'Xem chuong trinh khuyen mai va luot su dung'),
+    (19, N'promotion.manage', N'Tao/sua/bat/tat khuyen mai'),
+    (20, N'report.view', N'Xem bao cao doanh thu, don hang, kho, nhap hang, khuyen mai'),
+    (21, N'employee.view', N'Xem ho so nhan vien va lich phan ca cua moi nguoi'),
+    (22, N'employee.manage', N'Quan ly ho so nhan vien, ca lam viec, phan ca'),
+    (23, N'schedule.view', N'Xem ca lam viec va lich lam cua minh')
 ) AS s (QuyenID, TenQuyen, MoTa)
 ON t.QuyenID = s.QuyenID
 WHEN NOT MATCHED THEN INSERT (QuyenID, TenQuyen, MoTa)
@@ -58,11 +65,13 @@ GO
 
 -- Gan quyen cho vai tro
 -- Quan tri vien: tat ca; Quan ly: tru role.manage;
--- Nhan vien: xem thuc don + ban hang (tao/xu ly/huy don, thu tien), xem kho; KHONG hoan tien,
--- KHONG sua kho / nhap hang.
+-- Nhan vien: xem thuc don + ban hang (tao/xu ly/huy don, thu tien, ap ma khuyen mai), xem kho,
+-- xem lich lam cua minh; KHONG hoan tien, KHONG sua kho / nhap hang, KHONG xem bao cao.
 DELETE FROM dbo.VaiTroQuyen;
 INSERT INTO dbo.VaiTroQuyen (VaiTroID, QuyenID) VALUES
     (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),(1,11),(1,12),(1,13),(1,14),(1,15),(1,16),(1,17),
+    (1,18),(1,19),(1,20),(1,21),(1,22),(1,23),
     (2,1),(2,2),(2,3),(2,4),(2,6),(2,7),(2,8),(2,9),(2,10),(2,11),(2,12),(2,13),(2,14),(2,15),(2,16),(2,17),
-    (3,6),(3,8),(3,9),(3,10),(3,11),(3,13);
+    (2,18),(2,19),(2,20),(2,21),(2,22),(2,23),
+    (3,6),(3,8),(3,9),(3,10),(3,11),(3,13),(3,23);
 GO

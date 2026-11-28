@@ -92,7 +92,7 @@ def tao():
         print(f"\nKhong tao duoc: {loi}")
         return 1
     print(f"\nDa tao: {tk['HoTen']} <{tk['Email']}> - {tk['TenVaiTro']}")
-    port = int(os.getenv("PORT", "5001"))
+    port = int(os.getenv("PORT", "5004"))
     print(f"Dang nhap tai http://localhost:{port}/login")
     return 0
 

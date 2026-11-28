@@ -363,7 +363,8 @@
       const khongDoi = cu.size === items.length &&
         items.every((x) => cu.has(x.nguyen_lieu_id) && cu.get(x.nguyen_lieu_id) === x.so);
       if (khongDoi) return Kho.hienLoi(loi, "Bạn chưa thay đổi công thức nào.");
-      if (!items.length && !xacNhan(`Xoá hết nguyên liệu trong công thức “${ct.TenMon}”? Món sẽ không còn công thức.`)) return;
+      if (!items.length && !(await xacNhan(`Xoá hết nguyên liệu trong công thức “${ct.TenMon}”? Món sẽ không còn công thức.`,
+        {nhanDongY: "Xoá công thức", nguyHiem: true}))) return;
 
       const body = {items: items.map((x) => ({nguyen_lieu_id: x.nguyen_lieu_id, so_luong_can: x.so_luong_can}))};
       const lyDo = form.ly_do.value.trim();

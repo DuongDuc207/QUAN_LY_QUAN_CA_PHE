@@ -100,6 +100,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% set co_quan_ly = 'supplier.manage' in (user.quyens or []) %}
 <script src="{{ url_for('static', filename='js/nha_cung_cap.js', v=1) }}"></script>
 <script>
   const CO_QUAN_LY = {{ 'true' if co_quan_ly else 'false' }};

@@ -308,6 +308,18 @@ h3 { font-size: 18px; margin: 0 0 8px; }
 
 .modal-foot button { width: auto; margin: 0; }
 
+/* Hop thoai xac nhan (thay confirm cua trinh duyet) */
+.modal-card.modal-nhan { max-width: 440px; }
+.modal-nhan-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--cf-text);
+}
+.modal-foot .btn-danger,
+.modal-foot .btn-danger:hover { background: var(--cf-danger); color: #fff; }
+.modal-foot .btn-danger:hover { background: #8f2d2d; }
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

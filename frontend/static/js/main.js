@@ -23,6 +23,12 @@ const NHAN_QUYEN = {
   "supplier.view": "Xem nhà cung cấp và phiếu nhập hàng",
   "supplier.manage": "Quản lý nhà cung cấp, lập và sửa phiếu nhập",
   "purchase.confirm": "Xác nhận đã nhận hàng (cập nhật kho)",
+  "promotion.view": "Xem chương trình khuyến mãi",
+  "promotion.manage": "Tạo và sửa chương trình khuyến mãi",
+  "report.view": "Xem báo cáo kinh doanh",
+  "employee.view": "Xem hồ sơ nhân viên và lịch làm của mọi người",
+  "employee.manage": "Quản lý hồ sơ nhân viên, ca làm và xếp lịch",
+  "schedule.view": "Xem ca làm và lịch làm của mình",
 };
 
 function nhanQuyen(ten) {
@@ -31,7 +37,6 @@ function nhanQuyen(ten) {
 
 /** Thong bao tu he thong -> cau tieng Viet than thien. */
 const DIEN_GIAI_LOI = [
-  ["co so du lieu chua san sang", "Hệ thống chưa sẵn sàng. Vui lòng liên hệ quản lý hoặc thử lại sau."],
   ["email da duoc su dung", "Email này đã có người dùng. Vui lòng chọn email khác."],
   ["email hoac mat khau", "Email hoặc mật khẩu chưa đúng."],
   ["mat khau phai tu", "Mật khẩu cần ít nhất 6 ký tự."],
@@ -66,6 +71,7 @@ const DIEN_GIAI_LOI = [
   ["trang thai don khong hop le", "Tình trạng đơn không hợp lệ."],
   ["huy don phai kem ly do", "Vui lòng huỷ đơn kèm lý do."],
   ["khong the chuyen don sang trang thai nay", "Đơn vừa được người khác cập nhật. Vui lòng tải lại."],
+  ["can thanh toan thanh cong truoc khi pha che va phuc vu", "Vui lòng xác nhận thanh toán tại quầy trước khi pha chế và phục vụ."],
   ["ly do huy la bat buoc", "Vui lòng nhập lý do huỷ đơn."],
   ["don hang da huy truoc do", "Đơn này đã được huỷ trước đó."],
   ["don da hoan thanh, khong the huy", "Đơn đã hoàn thành nên không huỷ được. Nếu khách trả lại, hãy hoàn tiền."],
@@ -136,6 +142,59 @@ const DIEN_GIAI_LOI = [
   ["phieu da huy, khong the xac nhan", "Phiếu đã huỷ nên không nhận hàng được."],
   ["phieu da huy truoc do", "Phiếu này đã được huỷ trước đó."],
   ["khong co quyen huy phieu da xac nhan", "Bạn không có quyền huỷ phiếu đã nhận hàng. Vui lòng nhờ quản lý."],
+  // Khuyen mai
+  ["ma khuyen mai phai tu", "Mã khuyến mãi cần từ 3 đến 50 ký tự, chỉ gồm chữ không dấu, số và dấu gạch."],
+  ["ma khuyen mai da ton tai", "Đã có chương trình dùng mã này. Vui lòng chọn mã khác."],
+  ["ma khuyen mai khong ton tai", "Mã khuyến mãi không đúng."],
+  ["ten khuyen mai la bat buoc", "Vui lòng nhập tên chương trình."],
+  ["loai giam gia khong hop le", "Vui lòng chọn cách giảm giá."],
+  ["gia tri giam phai lon hon 0", "Mức giảm phải lớn hơn 0."],
+  ["giam theo phan tram chi tu", "Giảm theo phần trăm chỉ từ 1 đến 100%."],
+  ["gia tri giam qua lon", "Mức giảm quá lớn."],
+  ["don hang toi thieu khong hop le", "Giá trị đơn tối thiểu chưa hợp lệ."],
+  ["muc giam toi da khong hop le", "Mức giảm tối đa chưa hợp lệ."],
+  ["so luot su dung phai la so nguyen", "Số lượt dùng phải là số nguyên từ 1 trở lên."],
+  ["thoi gian ap dung khong hop le", "Vui lòng chọn thời gian bắt đầu và kết thúc."],
+  ["ngay ket thuc phai sau ngay bat dau", "Thời gian kết thúc phải sau thời gian bắt đầu."],
+  ["khuyen mai khong ton tai", "Không tìm thấy chương trình khuyến mãi."],
+  ["khuyen mai dang tam tat", "Chương trình khuyến mãi này đang tạm tắt."],
+  ["khuyen mai chua den thoi gian", "Chương trình khuyến mãi chưa bắt đầu."],
+  ["khuyen mai da het han", "Chương trình khuyến mãi đã kết thúc."],
+  ["khuyen mai da het luot", "Mã khuyến mãi đã hết lượt dùng."],
+  ["chua dat gia tri toi thieu", "Đơn chưa đạt giá trị tối thiểu để dùng mã này."],
+  ["khong the doi ma", "Chương trình đã được dùng cho đơn hàng nên không đổi mã được."],
+  ["khong duoc nho hon so luot da dung", "Số lượt dùng không được ít hơn số lượt khách đã dùng."],
+  ["can danh sach mon hoac don hang", "Vui lòng chọn món trước khi nhập mã."],
+  ["tinh trang khuyen mai khong hop le", "Cách lọc chưa hợp lệ. Vui lòng chọn lại."],
+  // Bao cao
+  ["ngay bat dau phai truoc", "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc."],
+  ["khoang thoi gian toi da", "Khoảng thời gian quá dài. Vui lòng chọn ngắn hơn."],
+  ["cach nhom khong hop le", "Cách xem chưa hợp lệ. Vui lòng chọn lại."],
+  // Nhan vien, ca, lich
+  ["ho ten nhan vien la bat buoc", "Vui lòng nhập họ tên nhân viên."],
+  ["ma nhan vien phai tu", "Mã nhân viên cần từ 2 đến 30 ký tự, chỉ gồm chữ không dấu, số và dấu gạch."],
+  ["ma nhan vien da ton tai", "Đã có nhân viên dùng mã này."],
+  ["tai khoan nay da gan cho nhan vien khac", "Tài khoản đăng nhập này đã gắn với nhân viên khác."],
+  ["ngay vao lam khong hop le", "Ngày vào làm chưa hợp lệ."],
+  ["nhan vien khong ton tai", "Không tìm thấy nhân viên."],
+  ["trang thai nhan vien khong hop le", "Tình trạng làm việc chưa hợp lệ."],
+  ["ten ca la bat buoc", "Vui lòng nhập tên ca."],
+  ["ten ca da ton tai", "Đã có ca trùng tên."],
+  ["gio lam viec khong hop le", "Giờ làm chưa hợp lệ."],
+  ["gio bat dau va gio ket thuc khong duoc trung", "Giờ bắt đầu và giờ kết thúc không được trùng nhau."],
+  ["ca lam viec khong ton tai", "Không tìm thấy ca làm."],
+  ["ca lam viec da ngung su dung", "Ca này đã ngừng sử dụng."],
+  ["gio moi bi chong", "Giờ mới bị trùng với ca khác mà nhân viên đã được xếp."],
+  ["lich lam viec khong ton tai", "Không tìm thấy lịch làm."],
+  ["nhan vien khong o trang thai dang lam", "Nhân viên đang nghỉ nên không xếp lịch được."],
+  ["nhan vien da co ca lam viec trung gio", "Nhân viên đã có ca khác trùng giờ trong ngày này."],
+  ["nhan vien da duoc xep vao ca nay", "Nhân viên đã được xếp vào ca này trong ngày."],
+  ["ngay lam khong hop le", "Vui lòng chọn ngày làm."],
+  ["khong the xep lich cho ngay da qua", "Không xếp lịch được cho ngày đã qua."],
+  ["lich da huy, khong the sua", "Lịch đã huỷ nên không sửa được. Hãy xếp lịch mới."],
+  ["lich da cham cong", "Lịch đã chấm công nên không đổi ca hoặc ngày được."],
+  ["chua den ngay lam", "Chưa đến ngày làm nên chưa chấm công được."],
+  ["trang thai lich khong hop le", "Tình trạng lịch chưa hợp lệ."],
   ["du lieu gui len khong hop le", "Thông tin gửi lên chưa hợp lệ. Vui lòng tải lại trang."],
   ["khong co gi de cap nhat", "Bạn chưa thay đổi thông tin nào."],
   ["khong co quyen", "Bạn không có quyền thực hiện việc này."],
@@ -147,6 +206,7 @@ const DIEN_GIAI_LOI_RIENG = [];
 
 /** Doi thong bao he thong sang cau than thien; khong in nguyen van. */
 function dienGiaiLoi(raw, status) {
+  if (status >= 500) return "Hệ thống đang tạm gián đoạn. Vui lòng thử lại sau.";
   const text = (raw || "").toLowerCase();
   for (const [dauHieu, cau] of DIEN_GIAI_LOI_RIENG.concat(DIEN_GIAI_LOI)) {
     if (text.includes(dauHieu)) return cau;
@@ -174,7 +234,7 @@ function thongBaoDangNhap(status, raw) {
   }
   if (status === 400) return "Vui lòng nhập đầy đủ email và mật khẩu.";
   if (status === 401) return "Email hoặc mật khẩu chưa đúng.";
-  if (status >= 500) return "Hệ thống chưa sẵn sàng. Vui lòng liên hệ quản lý hoặc thử lại sau.";
+  if (status === 503) return "Hệ thống đang tạm gián đoạn. Vui lòng thử lại sau.";
   return "Chưa đăng nhập được. Vui lòng thử lại.";
 }
 
@@ -211,10 +271,10 @@ function maDoiTinhTrang(dangLam) {
 /* Ma tinh trang don hang / thanh toan -> nhan + mau huy hieu. Chi dung trong file nay
    va qua cac ham ben duoi, template khong viet ma truc tiep. */
 const TINH_TRANG_DON = {
-  MOI: {nhan: "Mới tạo", mau: "badge-info"},
+  MOI: {nhan: "Chờ thanh toán", mau: "badge-info"},
   CHO_PHA_CHE: {nhan: "Chờ pha chế", mau: "badge-wait"},
   DANG_PHA_CHE: {nhan: "Đang pha chế", mau: "badge-wait"},
-  HOAN_THANH: {nhan: "Hoàn thành", mau: "badge-on"},
+  HOAN_THANH: {nhan: "Đã phục vụ", mau: "badge-on"},
   DA_HUY: {nhan: "Đã huỷ", mau: "badge-off"},
 };
 
@@ -222,7 +282,7 @@ const TINH_TRANG_DON = {
 const BUOC_TIEP_DON = {
   MOI: {ma: "CHO_PHA_CHE", nut: "Gửi pha chế"},
   CHO_PHA_CHE: {ma: "DANG_PHA_CHE", nut: "Bắt đầu pha"},
-  DANG_PHA_CHE: {ma: "HOAN_THANH", nut: "Hoàn thành đơn"},
+  DANG_PHA_CHE: {ma: "HOAN_THANH", nut: "Đã phục vụ đồ uống"},
 };
 
 const TINH_TRANG_THU_TIEN = {
@@ -254,7 +314,8 @@ function huyHieu(bang, ma) {
 
 function huyHieuDon(ma) { return huyHieu(TINH_TRANG_DON, ma); }
 function huyHieuThuTien(ma) { return huyHieu(TINH_TRANG_THU_TIEN, ma); }
-function buocTiepDon(ma) { return BUOC_TIEP_DON[ma] || null; }
+function duocPhaChe(don) { return !!don && don.TrangThaiThanhToan === "THANH_CONG"; }
+function buocTiepDon(don) { return duocPhaChe(don) ? BUOC_TIEP_DON[don.TrangThai] || null : null; }
 function nhanHinhThuc(ma) { return HINH_THUC_THANH_TOAN[ma] || "Khác"; }
 function nhanHoaDon(ma) { return TINH_TRANG_HOA_DON[ma] || "Không rõ"; }
 function canMaGiaoDich(ma) { return ma !== "TIEN_MAT"; }
@@ -300,6 +361,53 @@ function phieuNhapDaHuy(p) { return !!p && p.TrangThai === "DA_HUY"; }
 /** Giao dich kho lam tang (>0) hay giam (<0) ton. */
 function khoTang(gd) { return !!gd && Number(gd.SoLuongThayDoi) > 0; }
 
+/* Khuyen mai, nhan vien, lich lam: ma he thong -> nhan. */
+const TINH_TRANG_KHUYEN_MAI = {
+  DANG_DIEN_RA: {nhan: "Đang áp dụng", mau: "badge-on"},
+  SAP_DIEN_RA: {nhan: "Sắp diễn ra", mau: "badge-info"},
+  HET_LUOT: {nhan: "Hết lượt", mau: "badge-wait"},
+  DA_KET_THUC: {nhan: "Đã kết thúc", mau: "badge-muted"},
+  DA_TAT: {nhan: "Đang tắt", mau: "badge-off"},
+};
+const CACH_GIAM_GIA = {PHAN_TRAM: "Giảm theo %", SO_TIEN: "Giảm số tiền"};
+const TINH_TRANG_NHAN_VIEN = {
+  DANG_LAM: {nhan: "Đang làm", mau: "badge-on"},
+  TAM_NGHI: {nhan: "Tạm nghỉ", mau: "badge-wait"},
+  NGHI_VIEC: {nhan: "Đã nghỉ việc", mau: "badge-muted"},
+};
+const TINH_TRANG_LICH = {
+  DA_XEP: {nhan: "Đã xếp", mau: "badge-info"},
+  DA_LAM: {nhan: "Đã đi làm", mau: "badge-on"},
+  VANG: {nhan: "Vắng", mau: "badge-off"},
+  DA_HUY: {nhan: "Đã huỷ", mau: "badge-muted"},
+};
+
+const _luaChon = (bang) => Object.entries(bang).map(([ma, t]) => ({ma, nhan: t.nhan || t}));
+function huyHieuKhuyenMai(ma) { return huyHieu(TINH_TRANG_KHUYEN_MAI, ma); }
+function huyHieuNhanVien(ma) { return huyHieu(TINH_TRANG_NHAN_VIEN, ma); }
+function huyHieuLich(ma) { return huyHieu(TINH_TRANG_LICH, ma); }
+function luaChonTinhTrangKhuyenMai() { return _luaChon(TINH_TRANG_KHUYEN_MAI); }
+function luaChonCachGiam() { return _luaChon(CACH_GIAM_GIA); }
+function luaChonTinhTrangNhanVien() { return _luaChon(TINH_TRANG_NHAN_VIEN); }
+function luaChonTinhTrangLich() { return _luaChon(TINH_TRANG_LICH); }
+function nhanCachGiam(ma) { return CACH_GIAM_GIA[ma] || "Khác"; }
+function giamTheoPhanTram(km) { return !!km && km.LoaiGiamGia === "PHAN_TRAM"; }
+function nhanVienDangLam(nv) { return !!nv && nv.TrangThai === "DANG_LAM"; }
+function lichConXep(l) { return !!l && l.TrangThai === "DA_XEP"; }
+function lichDaHuy(l) { return !!l && l.TrangThai === "DA_HUY"; }
+/* Ma gui len khi cham cong / huy lich - trang goi qua ten viec, khong viet ma. */
+const MA_VIEC_LICH = {diLam: "DA_LAM", vang: "VANG", huy: "DA_HUY"};
+function maViecLich(viec) { return MA_VIEC_LICH[viec]; }
+/** Mo ta muc giam: "10% (tối đa 20.000 ₫)" / "15.000 ₫". */
+function moTaMucGiam(km) {
+  if (!km) return "—";
+  if (giamTheoPhanTram(km)) {
+    const s = `${Number(km.GiaTriGiam).toLocaleString("vi-VN")}%`;
+    return km.GiamToiDa ? `${s} (tối đa ${dinhDangGia(km.GiamToiDa)})` : s;
+  }
+  return dinhDangGia(km.GiaTriGiam);
+}
+
 /** So luong nguyen lieu: toi da 3 so le, bo so 0 thua. 1250.5 -> "1.250,5". */
 function dinhDangSoLuong(value, donVi) {
   const n = Number(value);
@@ -314,7 +422,8 @@ function daCoHoaDon(don) {
 }
 /** Don dang giu tien cua khach (huy thi phai hoan). */
 function donConGiuTien(don) {
-  return don && ["THANH_CONG", "HOAN_MOT_PHAN"].includes(don.TrangThaiThanhToan);
+  return don && Number(don.ThanhTien) > 0
+    && ["THANH_CONG", "HOAN_MOT_PHAN"].includes(don.TrangThaiThanhToan);
 }
 
 /** Don con mo (chua hoan thanh / chua huy). */
@@ -325,7 +434,8 @@ function donDaHuy(don) { return don && don.TrangThai === "DA_HUY"; }
 function chuaThuTien(don) { return don && don.TrangThaiThanhToan === "CHUA_THANH_TOAN"; }
 function thanhToanDangCho(tt) { return tt && tt.TrangThai === "CHO_XAC_NHAN"; }
 function thanhToanHoanDuoc(tt) {
-  return tt && (tt.TrangThai === "THANH_CONG" || tt.TrangThai === "HOAN_MOT_PHAN");
+  return tt && Number(tt.SoTien) > Number(tt.SoTienDaHoan || 0)
+    && (tt.TrangThai === "THANH_CONG" || tt.TrangThai === "HOAN_MOT_PHAN");
 }
 
 /** Danh sach lua chon {ma, nhan} de dung cho select / radio. */
@@ -434,9 +544,84 @@ function hienToast(text) {
   setTimeout(() => t.remove(), 2800);
 }
 
-/** Hop thoai xac nhan dung chung. */
-function xacNhan(text) {
-  return window.confirm(text);
+/** Hop thoai xac nhan dung chung, thay cho confirm() cua trinh duyet.
+ *
+ * Tra ve Promise<boolean>: true khi nguoi dung dong y. Cach goi:
+ *   if (!(await xacNhan("Xoa nhom nay?"))) return;
+ * tuyChon: {nhanDongY, nhanHuy, nguyHiem} - nut dong y mau do khi nguyHiem.
+ */
+let _xnDangCho = null;  // {ketThuc} cua lan goi chua tra loi
+
+function xacNhan(text, tuyChon) {
+  const o = tuyChon || {};
+  // Lan goi truoc chua duoc tra loi (vd bam nut khac khi hop thoai dang mo) -> coi nhu huy.
+  if (_xnDangCho) _xnDangCho(false);
+
+  return new Promise((traLoi) => {
+    let m = document.getElementById("modal-xac-nhan");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "modal-xac-nhan";
+      m.className = "modal hidden";
+      m.setAttribute("role", "alertdialog");
+      m.setAttribute("aria-modal", "true");
+      m.setAttribute("aria-labelledby", "xac-nhan-title");
+      m.innerHTML = `
+        <div class="modal-card modal-nhan">
+          <div class="modal-head">
+            <h3 id="xac-nhan-title">Xác nhận</h3>
+            <button type="button" class="modal-close" data-xn-huy aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body"><p class="modal-nhan-text" id="xac-nhan-text"></p></div>
+          <div class="modal-foot">
+            <button type="button" class="btn-outline" data-xn-huy id="xac-nhan-huy">Huỷ</button>
+            <button type="button" id="xac-nhan-dong-y">Đồng ý</button>
+          </div>
+        </div>`;
+      document.body.appendChild(m);
+    }
+
+    const nutDongY = m.querySelector("#xac-nhan-dong-y");
+    const nutHuy = m.querySelector("#xac-nhan-huy");
+    const truocDo = document.activeElement;
+    m.querySelector("#xac-nhan-text").textContent = text;
+    nutDongY.textContent = o.nhanDongY || "Đồng ý";
+    nutHuy.textContent = o.nhanHuy || "Huỷ";
+    nutDongY.classList.toggle("btn-danger", Boolean(o.nguyHiem));
+
+    let daXong = false;
+    const ketThuc = (kq) => {
+      if (daXong) return;
+      daXong = true;
+      _xnDangCho = null;
+      document.removeEventListener("keydown", nghePhim, true);
+      m.removeEventListener("click", ngheNen);
+      m.querySelectorAll("[data-xn-huy]").forEach((b) => b.removeEventListener("click", huy));
+      nutDongY.removeEventListener("click", dongYNut);
+      m.classList.add("hidden");
+      if (truocDo && truocDo.focus) truocDo.focus();
+      traLoi(kq);
+    };
+    const huy = () => ketThuc(false);
+    const dongYNut = () => ketThuc(true);
+    const ngheNen = (e) => {
+      if (e.target === m) ketThuc(false);  // bam ra nen mo = huy
+    };
+    const nghePhim = (e) => {
+      if (m.classList.contains("hidden")) return;
+      if (e.key === "Escape") { e.stopPropagation(); ketThuc(false); }
+      if (e.key === "Enter" && document.activeElement !== nutHuy) { e.preventDefault(); ketThuc(true); }
+    };
+
+    nutDongY.addEventListener("click", dongYNut);
+    m.querySelectorAll("[data-xn-huy]").forEach((b) => b.addEventListener("click", huy));
+    m.addEventListener("click", ngheNen);
+    document.addEventListener("keydown", nghePhim, true);
+    _xnDangCho = ketThuc;
+
+    m.classList.remove("hidden");
+    setTimeout(() => nutDongY.focus(), 30);
+  });
 }
 
 /* =========================================================

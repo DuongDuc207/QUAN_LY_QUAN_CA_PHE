@@ -51,7 +51,10 @@ def list_orders():
 @need_perm("order.manage")
 def create_order():
     data = request.get_json(silent=True) or {}
-    don, err = service.tao_don(session["tai_khoan_id"], data.get("items"), data.get("ghi_chu"))
+    don, err = service.tao_don(
+        session["tai_khoan_id"], data.get("items"), data.get("ghi_chu"),
+        data.get("ma_khuyen_mai", service.KHONG_DOI_MA),
+    )
     return _tra_ve(don, err, "Tao don hang thanh cong", 201)
 
 
@@ -70,7 +73,9 @@ def get_order(don_hang_id):
 @need_perm("order.manage")
 def replace_order_items(don_hang_id):
     data = request.get_json(silent=True) or {}
-    don, err = service.cap_nhat_danh_sach_mon(don_hang_id, data.get("items"))
+    don, err = service.cap_nhat_danh_sach_mon(
+        don_hang_id, data.get("items"), data.get("ma_khuyen_mai", service.KHONG_DOI_MA)
+    )
     return _tra_ve(don, err, "Cap nhat mon trong don thanh cong")
 
 

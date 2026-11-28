@@ -100,6 +100,8 @@
 {% endblock %}
 
 {% block scripts %}
+{% set co_sua = 'account.update' in (user.quyens or []) %}
+{% set co_khoa = 'account.lock' in (user.quyens or []) %}
 <script>
   const DUOC_SUA = {{ 'true' if co_sua else 'false' }};
   const DUOC_NGUNG = {{ 'true' if co_khoa else 'false' }};
@@ -263,7 +265,8 @@
     const text = dangLam
       ? "Tạm ngưng tài khoản này? Nhân viên sẽ không đăng nhập được cho tới khi được mở lại."
       : "Mở lại tài khoản này để nhân viên tiếp tục đăng nhập?";
-    if (!xacNhan(text)) return;
+    if (!(await xacNhan(text, {nhanDongY: dangLam ? "Tạm ngưng" : "Mở lại",
+        nguyHiem: dangLam}))) return;
     const r = await apiGoi("PATCH", `/api/v1/accounts/${id}/status`,
       {trang_thai: maDoiTinhTrang(dangLam)});
     if (!r.ok) {

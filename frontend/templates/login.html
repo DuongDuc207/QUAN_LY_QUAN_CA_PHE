@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Đăng nhập - Cà Phê Việt</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=4) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=5) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/forms.css') }}">
 </head>
 <body class="login-body">
@@ -13,7 +13,7 @@
     <div class="login-logo">☕</div>
     <h1>Cà Phê Việt</h1>
     <p class="login-sub">Hệ thống quản lý quán cà phê</p>
-    <div id="login-error" class="alert error hidden"></div>
+    <div id="login-error" class="alert error hidden" role="alert"></div>
     <form id="login-form">
       <label>Email
         <input type="email" name="email" placeholder="ban@caphe.vn" autocomplete="username" required autofocus>
@@ -24,24 +24,27 @@
       <button type="submit">Đăng nhập</button>
     </form>
   </div>
-  <script src="{{ url_for('static', filename='js/main.js', v=4) }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js', v=8) }}"></script>
   <script>
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const button = e.target.querySelector('button[type="submit"]');
+      if (button.disabled) return;
       const form = new FormData(e.target);
       const err = document.getElementById("login-error");
-      const button = e.target.querySelector('button[type="submit"]');
       err.classList.add("hidden");
       button.disabled = true;
+      button.textContent = "Đang đăng nhập…";
       try {
         const res = await fetch("/api/v1/auth/login", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({email: form.get("email").trim(), password: form.get("password")}),
+          signal: AbortSignal.timeout(15000),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          err.textContent = thongBaoDangNhap(res.status, data.message);
+        if (!res.ok || !data?.success) {
+          err.textContent = thongBaoDangNhap(res.status, data?.message);
           err.classList.remove("hidden");
           return;
         }
@@ -51,6 +54,7 @@
         err.classList.remove("hidden");
       } finally {
         button.disabled = false;
+        button.textContent = "Đăng nhập";
       }
     });
   </script>

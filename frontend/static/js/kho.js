@@ -452,7 +452,8 @@ const Kho = (() => {
     const n = timNl(id);
     if (!n) { hienToast("Không tìm thấy nguyên liệu. Vui lòng tải lại trang."); return; }
     const dangDung = Boolean(n.TrangThai);
-    if (dangDung && !xacNhan(`Ngừng dùng “${n.TenNguyenLieu}”? Nguyên liệu sẽ không được chọn thêm vào công thức mới. Lịch sử kho vẫn được giữ.`)) return;
+    if (dangDung && !(await xacNhan(`Ngừng dùng “${n.TenNguyenLieu}”? Nguyên liệu sẽ không được chọn thêm vào công thức mới. Lịch sử kho vẫn được giữ.`,
+      {nhanDongY: "Ngừng dùng"}))) return;
     const r = await apiGoi("PATCH", `/api/v1/ingredients/${id}/status`, {dang_dung: !dangDung});
     if (!r.ok) {
       if (Kho.hetPhien(r)) return;
@@ -747,7 +748,8 @@ const Kho = (() => {
     e.preventDefault();
     Kho.anLoi(tkLoi);
     if (!donChon) return Kho.hienLoi(tkLoi, "Vui lòng chọn đơn cần trừ kho.");
-    if (!xacNhan(`Trừ kho cho đơn ${donChon.MaDonHang}? Mỗi đơn chỉ trừ được một lần.`)) return;
+    if (!(await xacNhan(`Trừ kho cho đơn ${donChon.MaDonHang}? Mỗi đơn chỉ trừ được một lần.`,
+      {nhanDongY: "Trừ kho"}))) return;
     const nut = $("btn-tru-kho-xn");
     nut.disabled = true;
     const r = await apiGoi("POST", "/api/v1/inventory/consumptions", {don_hang_id: donChon.DonHangID});

@@ -25,6 +25,8 @@ TT_DA_THU = ("THANH_CONG", "HOAN_MOT_PHAN", "DA_HOAN_TIEN")
 TT_HIEU_LUC = ("CHO_XAC_NHAN",) + TT_DA_THU
 
 SO_LUONG_TOI_DA = 999
+# Dau hieu "client khong gui ma khuyen mai" (khac voi gui rong = go ma).
+KHONG_DOI_MA = object()
 
 
 def loi(thong_bao, ma=400):
@@ -33,12 +35,14 @@ def loi(thong_bao, ma=400):
 
 # ---------- Doc du lieu ----------
 DON_SELECT = (
-    "SELECT d.*, t.HoTen AS NguoiTao, "
+    "SELECT d.*, t.HoTen AS NguoiTao, km.MaKhuyenMai, km.TenKhuyenMai, "
     "COALESCE(tt.TrangThai, 'CHUA_THANH_TOAN') AS TrangThaiThanhToan, "
     "(SELECT COUNT(*) FROM dbo.ChiTietDonHang c WHERE c.DonHangID = d.DonHangID) AS SoDong, "
     "(SELECT COALESCE(SUM(c.SoLuong), 0) FROM dbo.ChiTietDonHang c WHERE c.DonHangID = d.DonHangID) AS SoMon "
     "FROM dbo.DonHang d "
     "LEFT JOIN dbo.TaiKhoan t ON t.TaiKhoanID = d.TaiKhoanID "
+    "LEFT JOIN dbo.SuDungKhuyenMai s ON s.DonHangID = d.DonHangID "
+    "LEFT JOIN dbo.KhuyenMai km ON km.KhuyenMaiID = s.KhuyenMaiID "
     # Moi don co toi da 1 giao dich hieu luc (index UQ_ThanhToan_DonHang_HieuLuc).
     "OUTER APPLY (SELECT TOP 1 p.TrangThai FROM dbo.ThanhToan p "
     "  WHERE p.DonHangID = d.DonHangID AND p.TrangThai <> 'THAT_BAI' "
@@ -67,6 +71,15 @@ def _doc_don(cur, don_hang_id, khoa=False):
             return None
     cur.execute(f"{DON_SELECT} WHERE d.DonHangID = ?", (don_hang_id,))
     return _gan_co_sua(fetch_one(cur))
+
+
+def _ap_ma_hoac_loi(conn, cur, don_hang_id, ma_khuyen_mai):
+    """Tinh lai tien (+ ap ma). Co loi thi rollback va tra ve (None, loi); khong thi None."""
+    err = _tinh_lai_tien(cur, don_hang_id, ma_khuyen_mai)
+    if err:
+        conn.rollback()
+        return loi(*err)
+    return None
 
 
 def _doc_chi_tiet(cur, don_hang_id):
@@ -226,15 +239,34 @@ def _them_dong(cur, don_hang_id, dong):
     return None
 
 
-def _tinh_lai_tien(cur, don_hang_id):
-    """TongTien = tong ThanhTien cac dong; GiamGia = 0 (khuyen mai o Sprint sau)."""
+def _tong_cac_dong(cur, don_hang_id):
     cur.execute(
-        "UPDATE d SET TongTien = x.Tong, GiamGia = 0, ThanhTien = x.Tong, NgayCapNhat = SYSDATETIME() "
-        "FROM dbo.DonHang d CROSS APPLY (SELECT COALESCE(SUM(c.ThanhTien), 0) AS Tong "
-        "  FROM dbo.ChiTietDonHang c WHERE c.DonHangID = d.DonHangID) x "
-        "WHERE d.DonHangID = ?",
+        "SELECT COALESCE(SUM(ThanhTien), 0) FROM dbo.ChiTietDonHang WHERE DonHangID = ?",
         (don_hang_id,),
     )
+    return Decimal(cur.fetchval())
+
+
+def _tinh_lai_tien(cur, don_hang_id, ma_khuyen_mai=KHONG_DOI_MA):
+    """TongTien = tong ThanhTien cac dong; GiamGia theo khuyen mai (Sprint 4); ThanhTien = TongTien - GiamGia.
+
+    ma_khuyen_mai: KHONG_DOI_MA = giu khuyen mai dang gan (tinh lai so giam theo tong moi),
+    "" / None = go khuyen mai, chuoi = ap ma moi. Tra ve loi (thong_bao, ma) hoac None.
+    """
+    from api.promotions import service as km_service  # tranh import vong
+
+    tong = _tong_cac_dong(cur, don_hang_id)
+    if ma_khuyen_mai is not KHONG_DOI_MA:
+        err = km_service.ap_vao_don(cur, don_hang_id, ma_khuyen_mai, tong)
+        if err:
+            return err
+    giam, _ = km_service.tinh_lai_giam(cur, don_hang_id, tong)
+    cur.execute(
+        "UPDATE dbo.DonHang SET TongTien = ?, GiamGia = ?, ThanhTien = ?, NgayCapNhat = SYSDATETIME() "
+        "WHERE DonHangID = ?",
+        (tong, giam, tong - giam, don_hang_id),
+    )
+    return None
 
 
 def _ket_qua(cur, don_hang_id):
@@ -244,7 +276,7 @@ def _ket_qua(cur, don_hang_id):
 
 
 # ---------- Ghi du lieu ----------
-def tao_don(tai_khoan_id, items, ghi_chu=None):
+def tao_don(tai_khoan_id, items, ghi_chu=None, ma_khuyen_mai=KHONG_DOI_MA):
     if not isinstance(items, list) or not items:
         return loi("Don hang phai co it nhat 1 mon")
     dong_list = []
@@ -274,7 +306,9 @@ def tao_don(tai_khoan_id, items, ghi_chu=None):
             "UPDATE dbo.DonHang SET MaDonHang = ? WHERE DonHangID = ?",
             (f"DH{thoi_gian:%y%m%d}-{don_hang_id:05d}", don_hang_id),
         )
-        _tinh_lai_tien(cur, don_hang_id)
+        bad = _ap_ma_hoac_loi(conn, cur, don_hang_id, ma_khuyen_mai)
+        if bad:
+            return bad
         conn.commit()
         return _ket_qua(cur, don_hang_id), None
 
@@ -293,12 +327,14 @@ def them_mon_vao_don(don_hang_id, raw):
         if err:
             conn.rollback()
             return loi(err, 404 if "khong ton tai" in err else 400)
-        _tinh_lai_tien(cur, don_hang_id)
+        bad = _ap_ma_hoac_loi(conn, cur, don_hang_id, KHONG_DOI_MA)
+        if bad:
+            return bad
         conn.commit()
         return _ket_qua(cur, don_hang_id), None
 
 
-def cap_nhat_danh_sach_mon(don_hang_id, items):
+def cap_nhat_danh_sach_mon(don_hang_id, items, ma_khuyen_mai=KHONG_DOI_MA):
     """Thay ca danh sach mon.
 
     Dong co chi_tiet_id: giu gia da chot, chi doi so luong / ghi chu.
@@ -349,7 +385,9 @@ def cap_nhat_danh_sach_mon(don_hang_id, items):
             if err:
                 conn.rollback()
                 return loi(err, 404 if "khong ton tai" in err else 400)
-        _tinh_lai_tien(cur, don_hang_id)
+        bad = _ap_ma_hoac_loi(conn, cur, don_hang_id, ma_khuyen_mai)
+        if bad:
+            return bad
         conn.commit()
         return _ket_qua(cur, don_hang_id), None
 
@@ -376,7 +414,9 @@ def xoa_mon_khoi_don(don_hang_id, chi_tiet_id):
             conn.rollback()
             return loi("Don hang phai co it nhat 1 mon. Muon bo het mon thi hay huy don")
         cur.execute("DELETE FROM dbo.ChiTietDonHang WHERE ChiTietDonHangID = ?", (chi_tiet_id,))
-        _tinh_lai_tien(cur, don_hang_id)
+        bad = _ap_ma_hoac_loi(conn, cur, don_hang_id, KHONG_DOI_MA)
+        if bad:
+            return bad
         conn.commit()
         return _ket_qua(cur, don_hang_id), None
 
@@ -396,6 +436,9 @@ def doi_trang_thai_don(don_hang_id, trang_thai):
         if BUOC_TIEP.get(don["TrangThai"]) != trang_thai:
             conn.rollback()
             return loi("Khong the chuyen don sang trang thai nay", 409)
+        if don["TrangThaiThanhToan"] != "THANH_CONG":
+            conn.rollback()
+            return loi("Can thanh toan thanh cong truoc khi pha che va phuc vu", 409)
         cur.execute(
             "UPDATE dbo.DonHang SET TrangThai = ?, NgayCapNhat = SYSDATETIME() WHERE DonHangID = ?",
             (trang_thai, don_hang_id),
@@ -429,7 +472,7 @@ def huy_don(don_hang_id, ly_do, hoan_tien=False, duoc_hoan_tien=False):
             conn.rollback()
             return loi("Don da hoan thanh, khong the huy. Neu khach tra lai hay dung hoan tien", 409)
 
-        if don["TrangThaiThanhToan"] in ("THANH_CONG", "HOAN_MOT_PHAN"):
+        if don["TrangThaiThanhToan"] in ("THANH_CONG", "HOAN_MOT_PHAN") and Decimal(don["ThanhTien"]) > 0:
             if not hoan_tien:
                 conn.rollback()
                 return loi("Don da thu tien, can hoan tien cho khach truoc khi huy", 409)
