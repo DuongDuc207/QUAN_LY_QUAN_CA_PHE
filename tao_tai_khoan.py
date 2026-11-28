@@ -1,7 +1,7 @@
 """Tao tai khoan tu terminal (dung cho lan dau khi CSDL chua co tai khoan nao).
 
-Chay:  py tao_tai_khoan.py
-       py tao_tai_khoan.py --danh-sach      (xem cac tai khoan hien co)
+Chay:  .venv\\Scripts\\python.exe tao_tai_khoan.py
+       .venv\\Scripts\\python.exe tao_tai_khoan.py --danh-sach  (xem cac tai khoan hien co)
 """
 
 import argparse
@@ -92,7 +92,7 @@ def tao():
         print(f"\nKhong tao duoc: {loi}")
         return 1
     print(f"\nDa tao: {tk['HoTen']} <{tk['Email']}> - {tk['TenVaiTro']}")
-    port = int(os.getenv("PORT", "5001"))
+    port = int(os.getenv("PORT", "5003"))
     print(f"Dang nhap tai http://localhost:{port}/login")
     return 0
 
@@ -100,8 +100,24 @@ def tao():
 def main():
     p = argparse.ArgumentParser(description="Tao tai khoan dang nhap cho quan ca phe.")
     p.add_argument("--danh-sach", action="store_true", help="Xem cac tai khoan hien co")
+    p.add_argument("--dat-lai-mat-khau", metavar="EMAIL", help="Dat lai mat khau tai khoan hien co")
     args = p.parse_args()
     try:
+        if args.dat_lai_mat_khau:
+            email = args.dat_lai_mat_khau.strip().lower()
+            accounts = service.danh_sach_tai_khoan(tu_khoa=email)
+            account = next((a for a in accounts if a["Email"].strip().lower() == email), None)
+            if not account:
+                print("Khong tim thay tai khoan voi email nay.")
+                return 1
+            _, err = service.cap_nhat_tai_khoan(account["TaiKhoanID"], mat_khau=hoi_mat_khau())
+            if err:
+                print(f"Khong dat lai duoc mat khau: {err}")
+                return 1
+            print("Da dat lai mat khau.")
+            if account["TrangThai"] != "HOAT_DONG":
+                print("Tai khoan van dang bi khoa. Nho quan tri vien mo lai truoc khi dang nhap.")
+            return 0
         if args.danh_sach:
             in_danh_sach()
             return 0

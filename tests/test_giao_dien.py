@@ -1,4 +1,4 @@
-"""Kiem thu giao dien: phan quyen hien thi va do phu 21 API cua Sprint 1.
+"""Kiem thu giao dien: phan quyen hien thi, khong lo ma he thong va do phu API.
 
 Chay: py -3.12 -m pytest tests/ -v
 """
@@ -69,7 +69,11 @@ def test_quan_tri_thay_day_du_muc_dieu_huong(client):
 
 
 # ---------- Khong lo thuat ngu backend ----------
-@pytest.mark.parametrize("duong_dan", ["/dashboard", "/accounts", "/menu", "/roles", "/pos", "/orders"])
+TRANG_SPRINT3 = ["/inventory", "/recipes", "/suppliers", "/purchases"]
+
+
+@pytest.mark.parametrize("duong_dan", ["/dashboard", "/accounts", "/menu", "/roles", "/pos", "/orders"]
+                         + TRANG_SPRINT3)
 def test_khong_lo_thuat_ngu_ky_thuat(client, duong_dan):
     login(client)
     text = van_ban_hien_thi(client.get(duong_dan).get_data(as_text=True))
@@ -91,7 +95,7 @@ def test_class_hidden_thang_moi_luat_display():
     assert re.search(r"\.hidden\s*\{\s*display:\s*none\s*!important", css)
 
 
-@pytest.mark.parametrize("duong_dan", ["/accounts", "/menu", "/pos", "/orders"])
+@pytest.mark.parametrize("duong_dan", ["/accounts", "/menu", "/pos", "/orders"] + TRANG_SPRINT3)
 def test_hop_thoai_mac_dinh_an(client, duong_dan):
     login(client)
     html = client.get(duong_dan).get_data(as_text=True)
@@ -118,23 +122,56 @@ def test_chua_dang_nhap_khong_vao_ban_hang(client):
         assert r.status_code == 302 and "/login" in r.headers["Location"]
 
 
+def test_nhan_vien_xem_kho_nhung_khong_vao_nhap_hang(client):
+    """Nhan vien co inventory.view (xem ton kho, cong thuc) nhung khong co supplier.view."""
+    login(client, dl.NV_EMAIL, dl.NV_MK)
+    html = client.get("/dashboard").get_data(as_text=True)
+    nav = re.search(r"<nav class=\"nav\">(.*?)</nav>", html, re.S).group(1)
+    assert "Nguyên liệu và tồn kho" in nav
+    assert "Nhập hàng" not in nav and "Nhà cung cấp" not in nav
+    for p in ("/inventory", "/recipes"):
+        assert client.get(p).status_code == 200, p
+    for p in ("/suppliers", "/purchases"):
+        assert client.get(p).status_code in (302, 403), p
+
+
+def test_quan_tri_thay_trang_kho_va_the_kho(client):
+    login(client)
+    html = client.get("/dashboard").get_data(as_text=True)
+    nav = re.search(r"<nav class=\"nav\">(.*?)</nav>", html, re.S).group(1)
+    for muc in ("Nguyên liệu và tồn kho", "Công thức pha chế", "Nhập hàng", "Nhà cung cấp"):
+        assert muc in nav
+    assert 'id="tile-kho"' in html
+    for p in TRANG_SPRINT3:
+        assert client.get(p).status_code == 200, p
+
+
 def test_ma_trang_thai_chi_nam_trong_main_js():
-    """Template khong viet ma he thong (HOAT_DONG, CHO_PHA_CHE...) - de doi nhan 1 noi."""
+    """Template va JS cua trang khong viet ma he thong (HOAT_DONG, NHAP...) - de doi nhan 1 noi."""
     ma = ["HOAT_DONG", "KHOA", "CHO_PHA_CHE", "DANG_PHA_CHE", "HOAN_THANH", "DA_HUY",
-          "THANH_CONG", "CHO_XAC_NHAN", "CHUA_THANH_TOAN", "HOAN_MOT_PHAN", "DA_HOAN_TIEN"]
+          "THANH_CONG", "CHO_XAC_NHAN", "CHUA_THANH_TOAN", "HOAN_MOT_PHAN", "DA_HOAN_TIEN",
+          # Sprint 3: kho va phieu nhap
+          "NHAP", "DA_NHAN", "DU", "SAP_HET", "HET",
+          "NHAP_HANG", "HUY_NHAP", "XUAT_KHO", "TIEU_HAO", "DIEU_CHINH"]
     for p in (FRONTEND / "templates").rglob("*.html"):
         if p.name == "print.html":
             continue  # trang in co bang nhan rieng (Jinja), da kiem o test_sprint2
         text = p.read_text(encoding="utf-8")
-        lo = [m for m in ma if re.search(rf"['\"]{m}['\"]", text)]
+        lo = [m for m in ma if re.search(rf"['\"`]{m}['\"`]", text)]
         assert not lo, f"{p.name} viet thang ma he thong: {lo}"
-    js = (FRONTEND / "static" / "js" / "orders.js").read_text(encoding="utf-8")
-    lo = [m for m in ma if re.search(rf"['\"]{m}['\"]", js)]
-    assert not lo, f"orders.js viet thang ma he thong: {lo}"
+    for p in (FRONTEND / "static" / "js").glob("*.js"):
+        if p.name == "main.js":
+            continue  # noi duy nhat duoc giu bang ma -> nhan
+        js = p.read_text(encoding="utf-8")
+        lo = [m for m in ma if re.search(rf"['\"`]{m}['\"`]", js)]
+        assert not lo, f"{p.name} viet thang ma he thong: {lo}"
 
 
-# ---------- Do phu API (Sprint 1: 21, Sprint 2: 17) ----------
-def test_giao_dien_dung_du_38_api():
+# ---------- Do phu API (Sprint 1: 21, Sprint 2: 17, Sprint 3: 25) ----------
+SO_API = 63
+
+
+def test_giao_dien_dung_du_api():
     app = create_app()
     api = set()
     for rule in app.url_map.iter_rules():
@@ -142,7 +179,7 @@ def test_giao_dien_dung_du_38_api():
         if "/api/v1" in path:
             for method in rule.methods - {"HEAD", "OPTIONS"}:
                 api.add((method, path.replace("/api/v1", "")))
-    assert len(api) == 38, f"Backend co {len(api)} API, mong doi 38"
+    assert len(api) == SO_API, f"Backend co {len(api)} API, mong doi {SO_API}"
 
     source = ""
     for p in FRONTEND.rglob("*"):

@@ -62,6 +62,48 @@ def xoa_cur(cur):
         "  JOIN dbo.Mon m ON m.MonID = c.MonID WHERE c.DonHangID = d.DonHangID "
         "  AND (m.TenMon LIKE N'Pytest%' OR m.TenMon LIKE N'Mon Pytest%'))"
     )
+    # Sprint 3: kho / nhap hang cua du lieu test. Xoa truoc don hang, mon, tai khoan
+    # vi LichSuKho, CongThuc, PhieuNhap... tro toi cac bang do.
+    tk_test = (
+        "SELECT TaiKhoanID FROM dbo.TaiKhoan "
+        "WHERE Email LIKE 'pytest%@test.local' OR Email = 'pytest@caphe.local'"
+    )
+    mon_test = "SELECT MonID FROM dbo.Mon WHERE TenMon LIKE N'Pytest%' OR TenMon = N'Mon Pytest'"
+    nl_test = "SELECT NguyenLieuID FROM dbo.NguyenLieu WHERE TenNguyenLieu LIKE N'Pytest%'"
+    ncc_test = "SELECT NhaCungCapID FROM dbo.NhaCungCap WHERE TenNhaCungCap LIKE N'Pytest%'"
+    phieu_test = (
+        f"SELECT PhieuNhapID FROM dbo.PhieuNhap WHERE TaiKhoanID IN ({tk_test}) "
+        f"OR TaiKhoanXacNhanID IN ({tk_test}) OR NhaCungCapID IN ({ncc_test})"
+    )
+    cur.execute(
+        "IF OBJECT_ID('dbo.LichSuKho', 'U') IS NOT NULL "
+        f"DELETE FROM dbo.LichSuKho WHERE NguyenLieuID IN ({nl_test}) OR TaiKhoanID IN ({tk_test}) "
+        f"OR DonHangID IN ({don_test}) OR PhieuNhapID IN ({phieu_test})"
+    )
+    cur.execute(
+        "IF OBJECT_ID('dbo.ChiTietPhieuNhap', 'U') IS NOT NULL "
+        f"DELETE FROM dbo.ChiTietPhieuNhap WHERE NguyenLieuID IN ({nl_test}) "
+        f"OR PhieuNhapID IN ({phieu_test})"
+    )
+    cur.execute(
+        f"IF OBJECT_ID('dbo.PhieuNhap', 'U') IS NOT NULL DELETE FROM dbo.PhieuNhap WHERE PhieuNhapID IN ({phieu_test})"
+    )
+    cur.execute(
+        "IF OBJECT_ID('dbo.NhaCungCap', 'U') IS NOT NULL "
+        "DELETE FROM dbo.NhaCungCap WHERE TenNhaCungCap LIKE N'Pytest%'"
+    )
+    cur.execute(
+        "IF OBJECT_ID('dbo.CongThucLichSu', 'U') IS NOT NULL "
+        f"DELETE FROM dbo.CongThucLichSu WHERE MonID IN ({mon_test}) OR TaiKhoanID IN ({tk_test})"
+    )
+    cur.execute(
+        "IF OBJECT_ID('dbo.CongThuc', 'U') IS NOT NULL "
+        f"DELETE FROM dbo.CongThuc WHERE MonID IN ({mon_test}) OR NguyenLieuID IN ({nl_test})"
+    )
+    cur.execute(
+        "IF OBJECT_ID('dbo.NguyenLieu', 'U') IS NOT NULL "
+        "DELETE FROM dbo.NguyenLieu WHERE TenNguyenLieu LIKE N'Pytest%'"
+    )
     cur.execute(
         f"DELETE h FROM dbo.HoanTien h JOIN dbo.ThanhToan p ON p.ThanhToanID = h.ThanhToanID "
         f"WHERE p.DonHangID IN ({don_test})"
